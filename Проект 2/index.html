@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MathFlow — тренажёр математики</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+    :root { --bg:#f4f7fb; --panel:rgba(255,255,255,.86); --text:#172033; --muted:#7b8498; --line:#e8edf5; --primary:#6d5dfc; --primary-dark:#5548dc; --green:#21ad78; --red:#ef6262; --shadow:0 18px 55px rgba(48,57,91,.12); --surface:white; }
+    body.dark { --bg:#111522; --panel:rgba(28,33,49,.92); --text:#eef1ff; --muted:#aab0c5; --line:#353b50; --surface:#252a3d; --shadow:0 18px 55px rgba(0,0,0,.28); background:radial-gradient(circle at 12% 8%,rgba(109,93,252,.18),transparent 28%),radial-gradient(circle at 92% 88%,rgba(53,184,214,.12),transparent 30%),var(--bg); }
+    * { box-sizing:border-box; }
+    body { margin:0; min-height:100vh; font-family:"Manrope",Arial,sans-serif; color:var(--text); background:radial-gradient(circle at 12% 8%,rgba(109,93,252,.13),transparent 28%),radial-gradient(circle at 92% 88%,rgba(53,184,214,.13),transparent 30%),var(--bg); }
+    button,input { font:inherit; } button { cursor:pointer; }
+    .app { width:min(1180px,calc(100% - 32px)); margin:0 auto; padding:28px 0 48px; }
+    header { display:flex; align-items:center; justify-content:space-between; margin-bottom:26px; }
+    .mode-tabs { display:flex;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:5px; }
+    .mode-tab { border:0;border-radius:9px;background:transparent;color:var(--muted);padding:9px 12px;font-weight:800; }
+    .mode-tab.active { background:var(--primary);color:white;box-shadow:0 5px 12px rgba(109,93,252,.22); }
+    .view-hidden { display:none !important; }
+    .brand { display:flex; align-items:center; gap:12px; font-weight:800; font-size:20px; }
+    .logo { width:42px;height:42px;border-radius:13px;display:grid;place-items:center;color:white;background:linear-gradient(135deg,#7b69ff,#5548dc);box-shadow:0 8px 20px rgba(109,93,252,.28); }
+    .header-actions { display:flex;align-items:center;gap:10px; }
+    .settings { position:relative;display:flex;align-items:center;gap:8px;background:var(--panel);padding:7px;border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 18px rgba(48,57,91,.07); }
+    .theme-toggle { width:38px;height:38px;border:0;border-radius:10px;background:var(--surface);color:var(--text);font-size:18px; }
+    .timer-settings-toggle { width:38px;height:38px;border:0;border-radius:10px;background:var(--surface);color:var(--text);font-size:17px; }
+    .timer-settings-toggle.mode-hidden { display:none; }
+    .timer-settings { display:none;position:absolute;z-index:20;right:0;top:52px;width:270px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow); }
+    .timer-settings.open { display:block; }
+    .timer-settings label { display:block;color:var(--muted);font-size:12px;font-weight:800;margin-bottom:7px; }
+    .timer-settings-row { display:grid;grid-template-columns:1fr 1fr;gap:8px; }
+    .timer-settings input,.timer-settings select { width:100%;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--text);padding:0 9px;outline:none; }
+    .timer-settings button { width:100%;height:40px;margin-top:10px;border:0;border-radius:10px;background:var(--primary);color:white;font-weight:800; }
+    .language-select,.mode-select { height:38px;border:0;border-radius:10px;padding:0 30px 0 10px;background:var(--surface);color:var(--text);outline:none;font-weight:700;max-width:145px; }
+    .mode-select { max-width:175px;padding-right:10px; }
+    body.dark .operation:hover,body.dark .operation.active { background:#343050; }
+    body.dark .level,body.dark .answer,body.dark .op-icon { background:var(--surface);color:var(--text); }
+    body.dark .progress { background:#34394d; }
+    body[dir="rtl"] .game-head,body[dir="rtl"] header { direction:rtl; }
+    .layout { display:grid;grid-template-columns:255px minmax(0,1fr);gap:22px; }
+    .sidebar,.game { background:var(--panel);border:1px solid rgba(255,255,255,.9);box-shadow:var(--shadow);backdrop-filter:blur(16px); }
+    .sidebar { border-radius:24px;padding:18px;height:fit-content; }
+    .game { border-radius:28px;min-height:590px;overflow:hidden; }
+    .side-title { font-size:12px;color:var(--muted);font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin:8px 8px 12px; }
+    .operations { display:grid;gap:8px; }
+    .operation { border:0;background:transparent;color:var(--muted);border-radius:14px;padding:11px 12px;display:flex;align-items:center;gap:11px;font-weight:700;transition:.2s ease; }
+    .operation:hover { background:#f3f1ff;color:var(--primary); }
+    .operation.active { background:#eceaff;color:var(--primary); }
+    .op-icon { width:34px;height:34px;border-radius:10px;background:white;display:grid;place-items:center;font-size:20px;box-shadow:0 4px 12px rgba(48,57,91,.08); }
+    .level-list { margin-top:24px; }
+    .levels { display:grid;grid-template-columns:repeat(4,1fr);gap:7px; }
+    .level { height:39px;border:1px solid var(--line);border-radius:11px;background:white;color:var(--muted);font-weight:800;transition:.2s; }
+    .level:hover { border-color:#aaa2ff;color:var(--primary);transform:translateY(-2px); }
+    .level.active { background:var(--primary);color:white;border-color:var(--primary);box-shadow:0 7px 15px rgba(109,93,252,.25); }
+    .game-head { display:flex;justify-content:space-between;align-items:center;padding:22px 28px;border-bottom:1px solid var(--line); }
+    .game-label { color:var(--muted);font-size:13px; }
+    .game-label strong { color:var(--text);display:block;font-size:17px;margin-top:2px; }
+    .progress-wrap { width:180px; }
+    .progress-text { display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-bottom:7px; }
+    .progress { height:7px;background:#edf0f6;border-radius:20px;overflow:hidden; }
+    .progress-bar { height:100%;width:0;background:linear-gradient(90deg,#7b69ff,#35b8d6);transition:width .35s; }
+    .quiz { min-height:510px;display:grid;place-items:center;padding:35px; }
+    .quiz-inner { width:min(680px,100%);text-align:center; }
+    .challenge { color:var(--muted);font-size:14px;margin-bottom:18px; }
+    .expression { font-size:clamp(46px,8vw,78px);font-weight:800;letter-spacing:.02em;margin:8px 0 32px;line-height:1.15; }
+    .expression .operator { color:var(--primary);margin:0 12px; }
+    .answer-row { display:flex;gap:12px;width:min(480px,100%);margin:0 auto; }
+    .answer { width:100%;min-width:0;height:64px;border:2px solid var(--line);border-radius:16px;outline:none;text-align:center;font-size:25px;font-weight:800;color:var(--text);background:white;transition:.2s; }
+    .answer:focus { border-color:#968cff;box-shadow:0 0 0 5px rgba(109,93,252,.1); }
+    .check { height:64px;border:0;border-radius:16px;padding:0 25px;color:white;background:var(--primary);font-weight:800;box-shadow:0 10px 24px rgba(109,93,252,.25);transition:.2s; }
+    .check:hover { background:var(--primary-dark);transform:translateY(-2px); }
+    .feedback { height:26px;margin-top:16px;font-weight:700;font-size:14px; }
+    .feedback.ok { color:var(--green); } .feedback.bad { color:var(--red); }
+    .hint { color:var(--muted);font-size:12px;margin-top:5px; }
+    .result { display:none;text-align:center;width:100%; }
+    .result.show { display:block; }
+    .result-icon { width:82px;height:82px;margin:0 auto 18px;border-radius:26px;display:grid;place-items:center;font-size:38px;background:#eceaff; }
+    .result h2 { margin:0 0 8px;font-size:30px; }
+    .result p { color:var(--muted);margin:0 0 24px; }
+    .next-level { border:0;border-radius:14px;background:var(--primary);color:white;padding:13px 20px;font-weight:800; }
+    .choice-game { display:none;width:min(760px,100%);margin:0 auto;text-align:center; }
+    .choice-start { padding:45px 20px; }
+    .choice-start h2 { margin:0 0 10px;font-size:28px; }
+    .choice-start p { color:var(--muted);margin:0 0 24px; }
+    .choice-start-button { border:0;border-radius:14px;background:var(--primary);color:white;padding:14px 28px;font-weight:800;box-shadow:0 10px 24px rgba(109,93,252,.25); }
+    .choice-active { width:100%; }
+    .view-hidden-choice { display:none !important; }
+    .choice-status { display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;color:var(--muted);font-weight:700; }
+    .lives { color:#ef6262;letter-spacing:4px;font-size:20px; }
+    .timer { color:var(--primary);font-size:20px;min-width:48px; }
+    .timer-track { height:7px;border-radius:20px;background:var(--line);overflow:hidden;margin-bottom:30px; }
+    .timer-bar { height:100%;width:100%;background:linear-gradient(90deg,#ef6262,#f59e42,#21ad78);transition:width 1s linear; }
+    .choice-expression { font-size:clamp(40px,7vw,70px);font-weight:800;margin-bottom:28px; }
+    .choices { display:grid;grid-template-columns:1fr 1fr;gap:12px; }
+    .choice { min-height:72px;border:2px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);font-size:22px;font-weight:800;transition:.18s; }
+    .choice:hover:not(:disabled) { border-color:#968cff;transform:translateY(-2px); }
+    .choice.correct { background:var(--green);border-color:var(--green);color:white; }
+    .choice.wrong { background:var(--red);border-color:var(--red);color:white; }
+    .choice:disabled { cursor:default; }
+    .choice-feedback { height:28px;margin-top:16px;font-weight:800; }
+    .choice-result { display:none; }
+    .choice-result.show { display:block; }
+    .choice-again { border:0;border-radius:14px;background:var(--primary);color:white;padding:13px 20px;font-weight:800; }
+    @media (max-width:850px) { .layout{grid-template-columns:1fr}.sidebar{display:grid;grid-template-columns:1fr 1fr;gap:18px}.level-list{margin-top:0} }
+    @media (max-width:560px) { .app{width:min(100% - 20px,1180px);padding-top:16px}.settings{flex-wrap:wrap}.sidebar{grid-template-columns:1fr}.game-head{padding:18px}.progress-wrap{width:120px}.quiz{padding:28px 18px}.answer-row{flex-direction:column}.check{width:100%}.choices{grid-template-columns:1fr}.mode-tabs{order:3;width:100%;justify-content:center}header{flex-wrap:wrap;gap:12px} }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand"><div class="logo">∑</div>MathFlow</div>
+      <nav class="mode-tabs" aria-label="Режимы">
+        <button class="mode-tab active" id="trainerTab" type="button">Тренажёр</button>
+        <button class="mode-tab" id="choiceTab" type="button">Блиц-режим</button>
+      </nav>
+      <div class="header-actions">
+        <div class="settings" aria-label="Настройки">
+          <button class="theme-toggle" id="themeToggle" type="button" title="Тёмная тема" aria-label="Переключить тему">☾</button>
+          <button class="timer-settings-toggle" id="timerSettingsToggle" type="button" title="Настроить таймер" aria-label="Настроить таймер">⏱</button>
+          <div class="timer-settings" id="timerSettings">
+            <div class="timer-settings-row">
+              <div>
+                <label for="timerValue">Время</label>
+                <input id="timerValue" type="number" min="1" value="5" inputmode="decimal">
+              </div>
+              <div>
+                <label for="timerUnit">Единица</label>
+                <select id="timerUnit">
+                  <option value="seconds">Секунды</option>
+                  <option value="minutes">Минуты</option>
+                </select>
+              </div>
+            </div>
+            <button id="timerSettingsSave" type="button">Применить</button>
+          </div>
+          <select class="mode-select" id="levelMode" aria-label="Поведение уровней">
+            <option value="auto" data-i18n-option="autoNext">Автоматически перейти</option>
+            <option value="stay" data-i18n-option="stayLevel">Остаться на уровне</option>
+          </select>
+          <select class="language-select" id="languageSelect" aria-label="Язык">
+            <option value="ru">Русский</option>
+            <option value="en">English</option>
+            <option value="zh">中文</option>
+            <option value="ar">العربية</option>
+            <option value="tr">Türkçe</option>
+            <option value="id">Indonesia</option>
+            <option value="ja">日本語</option>
+          </select>
+        </div>
+      </div>
+    </header>
+    <main class="layout" id="trainerView">
+      <aside class="sidebar">
+        <div>
+          <div class="side-title" data-i18n="operation">Операция</div>
+          <div class="operations">
+            <button class="operation active" data-op="+"><span class="op-icon">+</span> <span data-i18n="add">Сложение</span></button>
+            <button class="operation" data-op="-"><span class="op-icon">−</span> <span data-i18n="subtract">Вычитание</span></button>
+            <button class="operation" data-op="×"><span class="op-icon">×</span> <span data-i18n="multiply">Умножение</span></button>
+            <button class="operation" data-op="÷"><span class="op-icon">÷</span> <span data-i18n="divide">Деление</span></button>
+          </div>
+        </div>
+        <div class="level-list"><div class="side-title" data-i18n="level">Уровень</div><div class="levels" id="levels"></div></div>
+      </aside>
+      <section class="game">
+        <div class="game-head">
+          <div class="game-label"><span data-i18n="currentRound">Текущий уровень</span><strong id="roundName">Сложение · Уровень 1</strong></div>
+          <div class="progress-wrap">
+            <div class="progress-text"><span data-i18n="progress">Прогресс</span><span id="progressText">0 / 10</span></div>
+            <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+          </div>
+        </div>
+        <div class="quiz">
+          <div class="quiz-inner" id="quizInner">
+            <div class="expression" id="expression"></div>
+            <form class="answer-row" id="answerForm">
+              <input class="answer" id="answer" inputmode="decimal" autocomplete="off" placeholder="Ответ" aria-label="Ответ">
+              <button class="check" type="submit" data-i18n="check">Проверить</button>
+            </form>
+            <div class="feedback" id="feedback"></div>
+          </div>
+          <div class="result" id="result">
+            <div class="result-icon">🏆</div><h2 data-i18n="roundPassed">Раунд пройден!</h2><p id="resultText"></p>
+            <button class="next-level" id="nextLevel" data-i18n="nextLevel">Следующий уровень</button>
+          </div>
+          <div class="choice-game" id="choiceGame">
+            <div class="choice-start" id="choiceStart">
+              <h2>Блиц-режим</h2>
+              <p id="choiceStartDescription">У вас 3 попытки и 5 секунд на каждый ответ.</p>
+              <button class="choice-start-button" id="choiceStartButton" type="button">Начать</button>
+            </div>
+            <div class="choice-active view-hidden-choice" id="choiceActive">
+              <div class="choice-status">
+                <div class="lives" id="lives">♥♥♥</div>
+                <div class="timer" id="timer">5 с</div>
+              </div>
+              <div class="timer-track"><div class="timer-bar" id="timerBar"></div></div>
+              <div class="choice-expression" id="choiceExpression"></div>
+              <div class="choices" id="choices"></div>
+              <div class="choice-feedback" id="choiceFeedback"></div>
+            </div>
+          </div>
+          <div class="choice-result" id="choiceResult">
+            <div class="result-icon">♥</div>
+            <h2 id="choiceResultTitle">Попытки закончились</h2>
+            <p id="choiceResultText"></p>
+            <button class="choice-again" id="choiceAgain" type="button">Попробовать снова</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script>
+    const translations={
+      ru:{streak:'Серия',score:'Очки',operation:'Операция',level:'Уровень',add:'Сложение',subtract:'Вычитание',multiply:'Умножение',divide:'Деление',currentRound:'Текущий уровень',progress:'Прогресс',solve:'Решите пример',check:'Проверить',hint:'Нажмите Enter для проверки',roundPassed:'Раунд пройден!',nextLevel:'Следующий уровень',restart:'Начать заново',units:'Единицы',tens:'Десятки',hundreds:'Сотни',thousands:'Тысячи',tenths:'Дробные · десятые',hundredths:'Дробные · сотые',answer:'Ответ',correct:'Верно!',wrong:'Не совсем.',completed:'Раунд завершён на уровне',continue:'Продолжайте тренироваться!'},
+      en:{streak:'Streak',score:'Score',operation:'Operation',level:'Level',add:'Addition',subtract:'Subtraction',multiply:'Multiplication',divide:'Division',currentRound:'Current level',progress:'Progress',solve:'Solve the problem',check:'Check',hint:'Press Enter to check',roundPassed:'Round complete!',nextLevel:'Next level',restart:'Start over',units:'Units',tens:'Tens',hundreds:'Hundreds',thousands:'Thousands',tenths:'Decimals · tenths',hundredths:'Decimals · hundredths',answer:'Answer',correct:'Correct!',wrong:'Not quite.',completed:'Round completed at level',continue:'Keep practicing!'},
+      zh:{streak:'连击',score:'分数',operation:'运算',level:'等级',add:'加法',subtract:'减法',multiply:'乘法',divide:'除法',currentRound:'当前等级',progress:'进度',solve:'解答题目',check:'检查',hint:'按 Enter 检查',roundPassed:'回合完成！',nextLevel:'下一关',restart:'重新开始',units:'个位',tens:'十位',hundreds:'百位',thousands:'千位',tenths:'小数 · 十分位',hundredths:'小数 · 百分位',answer:'答案',correct:'正确！',wrong:'不太对。',completed:'已完成等级',continue:'继续练习！'},
+      ar:{streak:'السلسلة',score:'النقاط',operation:'العملية',level:'المستوى',add:'الجمع',subtract:'الطرح',multiply:'الضرب',divide:'القسمة',currentRound:'المستوى الحالي',progress:'التقدم',solve:'حل المسألة',check:'تحقق',hint:'اضغط Enter للتحقق',roundPassed:'اكتملت الجولة!',nextLevel:'المستوى التالي',restart:'ابدأ من جديد',units:'آحاد',tens:'عشرات',hundreds:'مئات',thousands:'آلاف',tenths:'كسور · أعشار',hundredths:'كسور · أجزاء من مئة',answer:'الإجابة',correct:'صحيح!',wrong:'ليس تماماً.',completed:'اكتملت الجولة في المستوى',continue:'واصل التدريب!'},
+      tr:{streak:'Seri',score:'Puan',operation:'İşlem',level:'Seviye',add:'Toplama',subtract:'Çıkarma',multiply:'Çarpma',divide:'Bölme',currentRound:'Mevcut seviye',progress:'İlerleme',solve:'Soruyu çöz',check:'Kontrol et',hint:'Kontrol için Enter’a bas',roundPassed:'Tur tamamlandı!',nextLevel:'Sonraki seviye',restart:'Baştan başla',units:'Birler',tens:'Onlar',hundreds:'Yüzler',thousands:'Binler',tenths:'Ondalık · onda birler',hundredths:'Ondalık · yüzde birler',answer:'Cevap',correct:'Doğru!',wrong:'Tam değil.',completed:'Tur tamamlandı, seviye',continue:'Pratik yapmaya devam et!'},
+      id:{streak:'Rangkaian',score:'Skor',operation:'Operasi',level:'Level',add:'Penjumlahan',subtract:'Pengurangan',multiply:'Perkalian',divide:'Pembagian',currentRound:'Level saat ini',progress:'Kemajuan',solve:'Selesaikan soal',check:'Periksa',hint:'Tekan Enter untuk memeriksa',roundPassed:'Ronde selesai!',nextLevel:'Level berikutnya',restart:'Mulai lagi',units:'Satuan',tens:'Puluhan',hundreds:'Ratusan',thousands:'Ribuan',tenths:'Desimal · persepuluh',hundredths:'Desimal · perseratus',answer:'Jawaban',correct:'Benar!',wrong:'Belum tepat.',completed:'Ronde selesai pada level',continue:'Teruslah berlatih!'},
+      ja:{streak:'連続',score:'スコア',operation:'演算',level:'レベル',add:'足し算',subtract:'引き算',multiply:'掛け算',divide:'割り算',currentRound:'現在のレベル',progress:'進捗',solve:'問題を解いてください',check:'確認',hint:'Enterキーで確認',roundPassed:'ラウンドクリア！',nextLevel:'次のレベル',restart:'最初から',units:'一の位',tens:'十の位',hundreds:'百の位',thousands:'千の位',tenths:'小数・十分の一',hundredths:'小数・百分の一',answer:'回答',correct:'正解！',wrong:'不正解です。',completed:'レベルでラウンド完了',continue:'練習を続けましょう！'}
+    };
+    let lang=localStorage.getItem('mathflow-lang')||'ru';
+    let t=translations[lang];
+    let opNames={'+':t.add,'-':t.subtract,'×':t.multiply,'÷':t.divide};
+    let blitzDurationSeconds=Number(localStorage.getItem('mathflow-blitz-duration')||5);
+    const modeLabels={
+      ru:['Автоматически перейти','Остаться на уровне'],en:['Advance automatically','Stay on this level'],
+      zh:['自动进入下一关','停留在当前等级'],ar:['انتقل تلقائياً','البقاء في المستوى'],
+      tr:['Otomatik ilerle','Bu seviyede kal'],id:['Lanjut otomatis','Tetap di level ini'],
+      ja:['自動で次へ','このレベルを続ける']
+    };
+    const state={op:'+',level:1,question:0,total:10,current:null};
+    const els={levels:document.getElementById('levels'),expression:document.getElementById('expression'),roundName:document.getElementById('roundName'),answer:document.getElementById('answer'),form:document.getElementById('answerForm'),feedback:document.getElementById('feedback'),progressText:document.getElementById('progressText'),progressBar:document.getElementById('progressBar'),quizInner:document.getElementById('quizInner'),result:document.getElementById('result'),resultText:document.getElementById('resultText'),nextLevel:document.getElementById('nextLevel')};
+    function levelTitle(level){ if(level<=3)return [t.units,t.tens,t.hundreds][level-1]; if(level<=6)return t.thousands; if(level<=9)return t.tenths; return t.hundredths; }
+    for(let i=1;i<=12;i++){ const b=document.createElement('button');b.className='level'+(i===1?' active':'');b.textContent=i;b.title=levelTitle(i);b.addEventListener('click',()=>setLevel(i));els.levels.appendChild(b); }
+    document.querySelectorAll('.operation').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.operation').forEach(x=>x.classList.remove('active'));b.classList.add('active');state.op=b.dataset.op;resetRound();}));
+    function rand(min,max){return Math.floor(Math.random()*(max-min+1))+min}
+    function roundNum(n,p){return Number(n.toFixed(p))}
+    function formatNumber(n){return String(n).replace('.',',')}
+    function ranges(level){if(level<=3)return [1,[9,99,999][level-1]];if(level<=6)return [10,[9999,99999,999999][level-4]];if(level<=9)return [1,[9,99,999][level-7]];return [1,[9,99,999][level-10]]}
+    function generateQuestion(){
+      let [min,max]=ranges(state.level),a,b,answer;
+      if(state.level>=7){
+        const places=state.level>=10?2:1,multiplier=10**places;
+        a=roundNum(rand(min*multiplier,max*multiplier)/multiplier,places);
+        b=roundNum(rand(min*multiplier,Math.min(max*multiplier,99*multiplier))/multiplier,places);
+        if(state.op==='-'&&b>a)[a,b]=[b,a];
+        if(state.op==='×')b=roundNum(rand(1,12)/1,0);
+        if(state.op==='÷'){b=rand(2,12);answer=rand(2,12);a=roundNum(b*answer,places);}
+        if(state.op==='+')answer=roundNum(a+b,places);
+        if(state.op==='-')answer=roundNum(a-b,places);
+        if(state.op==='×')answer=roundNum(a*b,places);
+        if(state.op==='÷')answer=roundNum(a/b,places);
+      }else{
+        a=rand(min,max);b=rand(min,state.op==='×'||state.op==='÷'?Math.min(max,state.level>3?99:20):max);
+        if(state.op==='-'&&b>a)[a,b]=[b,a];
+        if(state.op==='÷'){b=rand(state.level>3?2:1,state.level>3?99:12);answer=rand(2,state.level>3?99:20);a=b*answer;}
+        if(state.op==='+')answer=a+b;if(state.op==='-')answer=a-b;if(state.op==='×')answer=a*b;
+      }
+      state.current={a,b,answer};els.expression.innerHTML=`<span>${formatNumber(a)}</span><span class="operator">${state.op}</span><span>${formatNumber(b)}</span><span class="operator">=</span>`;
+    }
+    function setLevel(level){state.level=level;document.querySelectorAll('.level').forEach((b,i)=>b.classList.toggle('active',i+1===level));resetRound();}
+    function resetRound(){state.question=0;els.roundName.textContent=`${opNames[state.op]} · Уровень ${state.level}`;els.result.classList.remove('show');els.quizInner.style.display='block';els.answer.disabled=false;els.answer.value='';els.feedback.textContent='';els.feedback.className='feedback';updateProgress();generateQuestion();setTimeout(()=>els.answer.focus(),50);}
+    function updateProgress(){els.progressText.textContent=`${state.question} / ${state.total}`;els.progressBar.style.width=`${state.question/state.total*100}%`;}
+    els.form.addEventListener('submit',e=>{
+      e.preventDefault();if(!els.answer.value.trim())return;
+      const guess=Number(els.answer.value.trim().replace(',','.'));
+      if(Math.abs(guess-state.current.answer)<0.001){
+        state.question++;els.feedback.textContent=t.correct;els.feedback.className='feedback ok';updateProgress();
+        if(state.question>=state.total)setTimeout(finishRound,350);else setTimeout(nextQuestion,450);
+      }else{
+        els.feedback.textContent=`${t.wrong} ${formatNumber(roundNum(state.current.answer,3))}`;els.feedback.className='feedback bad';els.answer.select();
+        setTimeout(()=>{state.question++;updateProgress();if(state.question>=state.total)setTimeout(finishRound,350);else nextQuestion();},1100);
+      }
+    });
+    function nextQuestion(){els.answer.value='';els.feedback.textContent='';els.feedback.className='feedback';generateQuestion();els.answer.focus();}
+    function finishRound(){
+      const mode=document.getElementById('levelMode').value;
+      if(mode==='auto') setLevel(state.level<12?state.level+1:1);
+      else resetRound();
+    }
+    function showResult(){els.quizInner.style.display='none';els.result.classList.add('show');els.resultText.textContent=`${t.completed} ${state.level}. ${t.continue}`;els.nextLevel.textContent=state.level<12?t.nextLevel:t.restart;}
+    els.nextLevel.addEventListener('click',()=>setLevel(state.level<12?state.level+1:1));
+    const themeToggle=document.getElementById('themeToggle');
+    const languageSelect=document.getElementById('languageSelect');
+    const levelMode=document.getElementById('levelMode');
+    function applyTheme(theme){
+      document.body.classList.toggle('dark',theme==='dark');
+      themeToggle.textContent=theme==='dark'?'☀':'☾';
+      themeToggle.title=theme==='dark'?'Светлая тема':'Тёмная тема';
+      localStorage.setItem('mathflow-theme',theme);
+    }
+    function applyLanguage(code){
+      lang=code;t=translations[lang];opNames={'+':t.add,'-':t.subtract,'×':t.multiply,'÷':t.divide};
+      document.documentElement.lang=lang;document.body.dir=lang==='ar'?'rtl':'ltr';languageSelect.value=lang;
+      document.querySelectorAll('[data-i18n]').forEach(el=>{if(t[el.dataset.i18n])el.textContent=t[el.dataset.i18n];});
+      levelMode.options[0].textContent=modeLabels[lang][0];levelMode.options[1].textContent=modeLabels[lang][1];
+      els.answer.placeholder=t.answer;document.querySelectorAll('.level').forEach((b,i)=>b.title=levelTitle(i+1));
+      localStorage.setItem('mathflow-lang',lang);resetRound();
+    }
+    themeToggle.addEventListener('click',()=>applyTheme(document.body.classList.contains('dark')?'light':'dark'));
+    languageSelect.addEventListener('change',()=>applyLanguage(languageSelect.value));
+    levelMode.value=localStorage.getItem('mathflow-level-mode')||'auto';
+    levelMode.addEventListener('change',()=>localStorage.setItem('mathflow-level-mode',levelMode.value));
+    const timerSettingsToggle=document.getElementById('timerSettingsToggle');
+    const timerSettings=document.getElementById('timerSettings');
+    const timerValue=document.getElementById('timerValue');
+    const timerUnit=document.getElementById('timerUnit');
+    timerSettingsToggle.addEventListener('click',()=>timerSettings.classList.toggle('open'));
+    timerUnit.addEventListener('change',()=>{
+      if(timerUnit.value==='minutes'){timerValue.max='10';timerValue.value='1';}
+      else {timerValue.max='600';timerValue.value='5';}
+    });
+    document.getElementById('timerSettingsSave').addEventListener('click',()=>{
+      let value=Number(timerValue.value);
+      if(!Number.isFinite(value)||value<1)return;
+      if(timerUnit.value==='minutes'){
+        value=Math.min(10,value);
+        blitzDurationSeconds=Math.round(value*60);
+      }else{
+        value=Math.min(600,value);
+        blitzDurationSeconds=Math.round(value);
+      }
+      timerValue.value=timerUnit.value==='minutes'?value:blitzDurationSeconds;
+      localStorage.setItem('mathflow-blitz-duration',String(blitzDurationSeconds));
+      const startDescription=document.getElementById('choiceStartDescription');
+      if(startDescription)startDescription.textContent=lang==='ru'
+        ?`У вас 3 попытки и ${formatDurationSetting(blitzDurationSeconds)} на каждый ответ.`
+        :'';
+      timerSettings.classList.remove('open');
+      if(choiceStarted)resetChoiceGame();
+    });
+    const trainerView=document.getElementById('trainerView');
+    const trainerTab=document.getElementById('trainerTab');
+    const choiceTab=document.getElementById('choiceTab');
+    const choiceElements={
+      game:document.getElementById('choiceGame'),result:document.getElementById('choiceResult'),
+      start:document.getElementById('choiceStart'),startButton:document.getElementById('choiceStartButton'),
+      active:document.getElementById('choiceActive'),
+      expression:document.getElementById('choiceExpression'),choices:document.getElementById('choices'),
+      lives:document.getElementById('lives'),timer:document.getElementById('timer'),
+      bar:document.getElementById('timerBar'),feedback:document.getElementById('choiceFeedback'),
+      again:document.getElementById('choiceAgain'),resultTitle:document.getElementById('choiceResultTitle'),
+      resultText:document.getElementById('choiceResultText')
+    };
+    let choiceLives=3,choiceTimer=null,choiceLocked=false,choiceStarted=false;
+    function formatDurationSetting(seconds){
+      if(seconds>=60)return `${seconds/60} мин`;
+      return `${seconds} с`;
+    }
+    const choiceStartDescription=document.getElementById('choiceStartDescription');
+    if(choiceStartDescription)choiceStartDescription.textContent=lang==='ru'
+      ?`У вас 3 попытки и ${formatDurationSetting(blitzDurationSeconds)} на каждый ответ.`
+      :choiceStartDescription.textContent;
+
+    function switchMode(mode){
+      const choiceMode=mode==='choice';
+      timerSettingsToggle.classList.toggle('mode-hidden',!choiceMode);
+      if(!choiceMode)timerSettings.classList.remove('open');
+      trainerTab.classList.toggle('active',!choiceMode);
+      choiceTab.classList.toggle('active',choiceMode);
+      els.quizInner.style.display=choiceMode?'none':'block';
+      els.result.style.display=choiceMode?'none':'';
+      choiceElements.game.style.display=choiceMode?'block':'none';
+      choiceElements.result.classList.toggle('show',false);
+      if(choiceMode){
+        choiceElements.start.classList.toggle('view-hidden-choice',choiceStarted);
+        choiceElements.active.classList.toggle('view-hidden-choice',!choiceStarted);
+      }
+    }
+    trainerTab.addEventListener('click',()=>switchMode('trainer'));
+    choiceTab.addEventListener('click',()=>switchMode('choice'));
+    timerSettingsToggle.classList.add('mode-hidden');
+
+    function resetChoiceGame(){
+      clearInterval(choiceTimer);choiceLives=3;
+      choiceElements.result.classList.remove('show');choiceElements.game.style.display='block';
+      choiceStarted=false;
+      choiceElements.start.classList.remove('view-hidden-choice');
+      choiceElements.active.classList.add('view-hidden-choice');
+    }
+    choiceElements.startButton.addEventListener('click',()=>{
+      choiceLives=3;choiceStarted=true;
+      choiceElements.start.classList.add('view-hidden-choice');
+      choiceElements.active.classList.remove('view-hidden-choice');
+      startChoiceQuestion();
+    });
+    function updateChoiceLives(){choiceElements.lives.textContent='♥'.repeat(choiceLives)+'♡'.repeat(3-choiceLives);}
+    function shuffled(values){for(let i=values.length-1;i>0;i--){const j=rand(0,i);[values[i],values[j]]=[values[j],values[i]];}return values;}
+
+    function startChoiceQuestion(){
+      clearInterval(choiceTimer);
+      if(choiceLives<=0){endChoiceGame();return;}
+      choiceLocked=false;choiceElements.feedback.textContent='';updateChoiceLives();
+      generateQuestion();
+      choiceElements.expression.innerHTML=els.expression.innerHTML;
+      const correct=roundNum(state.current.answer,3),step=Math.abs(correct)>=100?10:(Math.abs(correct)>=10?1:0.5);
+      const candidates=new Set([correct]);
+      while(candidates.size<4){const offset=rand(1,5)*step*(Math.random()>0.5?1:-1);candidates.add(roundNum(correct+offset,3));}
+      choiceElements.choices.innerHTML='';
+      shuffled([...candidates]).forEach(value=>{
+        const button=document.createElement('button');button.type='button';button.className='choice';button.textContent=formatNumber(value);
+        button.addEventListener('click',()=>chooseAnswer(value,button));choiceElements.choices.appendChild(button);
+      });
+      let elapsed=0;
+      const durationSeconds=blitzDurationSeconds;
+      const formatBlitzTime=seconds=>{
+        const rounded=Math.ceil(seconds);
+        if(rounded>=60)return `${Math.floor(rounded/60)}:${String(rounded%60).padStart(2,'0')}`;
+        return `${rounded} с`;
+      };
+      choiceElements.timer.textContent=formatBlitzTime(durationSeconds);choiceElements.bar.style.width='100%';
+      choiceTimer=setInterval(()=>{
+        elapsed+=100;const left=Math.max(0,durationSeconds-elapsed/1000);
+        choiceElements.timer.textContent=formatBlitzTime(left);choiceElements.bar.style.width=`${left/durationSeconds*100}%`;
+        if(elapsed>=durationSeconds*1000)loseChoiceAttempt('time');
+      },100);
+    }
+
+    function chooseAnswer(value,button){
+      if(choiceLocked)return;
+      choiceLocked=true;clearInterval(choiceTimer);
+      [...choiceElements.choices.children].forEach(b=>b.disabled=true);
+      if(Math.abs(value-roundNum(state.current.answer,3))<0.001){
+        button.classList.add('correct');choiceElements.feedback.textContent=t.correct;choiceElements.feedback.style.color='var(--green)';
+        setTimeout(startChoiceQuestion,700);
+      }else{
+        button.classList.add('wrong');
+        [...choiceElements.choices.children].find(b=>Math.abs(Number(b.textContent.replace(',','.'))-roundNum(state.current.answer,3))<0.001)?.classList.add('correct');
+        loseChoiceAttempt('wrong');
+      }
+    }
+
+    function loseChoiceAttempt(reason){
+      if(reason==='time'&&choiceLocked)return;
+      choiceLocked=true;clearInterval(choiceTimer);
+      [...choiceElements.choices.children].forEach(b=>b.disabled=true);
+      choiceLives--;updateChoiceLives();
+      choiceElements.feedback.textContent=reason==='time'?(lang==='ru'?'Время вышло':'Time is up'):t.wrong;
+      choiceElements.feedback.style.color='var(--red)';
+      if(choiceLives<=0)setTimeout(endChoiceGame,650);else setTimeout(startChoiceQuestion,850);
+    }
+
+    function endChoiceGame(){
+      clearInterval(choiceTimer);choiceElements.game.style.display='none';choiceElements.result.classList.add('show');
+      choiceElements.resultTitle.textContent=lang==='ru'?'Попытки закончились':'Attempts finished';
+      choiceElements.resultText.textContent=lang==='ru'?'Нажмите кнопку, чтобы начать заново.':'Press the button to start again.';
+    }
+    choiceElements.again.addEventListener('click',resetChoiceGame);
+    applyTheme(localStorage.getItem('mathflow-theme')||'light');
+    applyLanguage(lang);
+    resetRound();
+  </script>
+</body>
+</html>
